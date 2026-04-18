@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <!-- viewport meta is essential for mobile-first: it tells the browser to
+       render the page at the device's actual width instead of zooming out -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1410" />
+  <title>The Drifting Gallery — A Digital Museum</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1>The Drifting Gallery</h1>
+    <p class="tagline">A small digital museum. Tap a frame to listen or watch.</p>
+  </header>
+
+  <!-- The gallery is empty in HTML; app.js renders frames from a data array.
+       This keeps the markup tiny and lets us add exhibits by editing one file. -->
+  <main id="gallery" class="gallery" aria-label="Museum exhibits"></main>
+
+  <!--
+    Lightbox modal:
+    - hidden by default (the [hidden] attr + CSS display:none)
+    - role="dialog" + aria-modal so screen readers treat it as a popup
+    - everything inside is populated by JS when a frame is clicked
+  -->
+  <div
+    id="lightbox"
+    class="lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lightbox-caption"
+    hidden
+  >
+    <div class="lightbox__backdrop" data-close="true"></div>
+
+    <div class="lightbox__panel" role="document">
+      <button class="lightbox__close" type="button" aria-label="Close" data-close="true">&times;</button>
+
+      <!-- Media slot: JS injects either a <video> or <audio> element here. -->
+      <div id="lightbox-media" class="lightbox__media"></div>
+
+      <h2 id="lightbox-caption" class="lightbox__caption"></h2>
+
+      <!-- Transcription is shown directly under the caption, per the brief. -->
+      <section class="lightbox__transcript" aria-label="Transcription">
+        <h3>Transcription</h3>
+        <p id="lightbox-transcript"></p>
+      </section>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+/* ---------------------------------------------------------------
+   Exhibit data
+   In a real app this would come from an API or CMS. For the MVP
+   we keep it inline so the whole museum is one self-contained page.
+   Each exhibit has:
+     id          - unique key
+     title       - shown as caption (frame + lightbox)
+     image       - the artwork shown inside the frame
+     type        - "audio" | "video" — drives which player we render
+     src         - the media URL
+     transcript  - shown under the caption in the lightbox
+---------------------------------------------------------------- */
+
+const EXHIBITS = [
+  {
+    id: "letter-1942",
+    title: "A Letter Home, 1942",
+    image: "https://picsum.photos/seed/letter1942/600/750",
+    type: "audio",
+    src: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Vivaldi_-_Magnificat_01_Magnificat_anima_mea.ogg",
+    transcript:
+      "My dearest Anna,\n\nThe rain has not stopped for three days, and yet the men keep singing. " +
+      "I think of the kitchen window and the way the light falls on it at four o'clock. " +
+      "Tell mother I am eating, and that her scarf has saved my life twice already.\n\n— J."
+  },
+  {
+    id: "harbor-film",
+    title: "Harbor at Dawn (silent reel)",
+    image: "https://picsum.photos/seed/harbor/600/750",
+    type: "video",
+    src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    transcript:
+      "Restored 16mm footage of the eastern harbor between 1953 and 1955. " +
+      "The reel was discovered in a biscuit tin in 2011 and digitized the following spring. " +
+      "No original sound exists; ambient audio has been intentionally omitted."
+  },
+  {
+    id: "market-song",
+    title: "Market Song, recorded 1978",
+    image: "https://picsum.photos/seed/market/600/750",
+    type: "audio",
+    src: "https://upload.wikimedia.org/wikipedia/commons/6/6c/Grieg_Lyric_Pieces_Kobold.ogg",
+    transcript:
+      "Field recording made on a Sunday morning at the old produce market. " +
+      "The vendor sings a counting rhyme used to amuse children waiting with their parents. " +
+      "Background: cart wheels on cobblestone, a distant tram bell."
+  },
+  {
+    id: "interview-elder",
+    title: "Interview with M. Okafor",
+    image: "https://picsum.photos/seed/elder/600/750",
+    type: "video",
+    src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+    transcript:
+      "Q: When did you first arrive in the city?\n" +
+      "A: Nineteen sixty-eight. I came with one suitcase and the address of a cousin who, it turned out, had moved.\n" +
+      "Q: What did you do?\n" +
+      "A: I sat on the steps until somebody asked me if I was hungry."
+  },
+  {
+    id: "lullaby",
+    title: "Lullaby in three voices",
+    image: "https://picsum.photos/seed/lullaby/600/750",
+    type: "audio",
+    src: "https://upload.wikimedia.org/wikipedia/commons/2/26/Bach_BWV_1006a_Prelude.ogg",
+    transcript:
+      "Three sisters sing a wordless lullaby their grandmother taught them. " +
+      "The melody varies slightly between verses; the recording was made in a single take in a living room."
+  },
+  {
+    id: "festival-1991",
+    title: "Spring Festival, 1991",
+    image: "https://picsum.photos/seed/festival/600/750",
+    type: "video",
+    src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    transcript:
+      "Home video of the 1991 Spring Festival parade. Donated by the family of the camera operator. " +
+      "Visible at 0:42 is the float built by the secondary school's woodworking class."
+  }
+];
+
+/* ---------------------------------------------------------------
+   Render the gallery
+   We build each frame as a <button> so it gets keyboard focus,
+   Enter/Space activation, and a screen-reader role for free.
+---------------------------------------------------------------- */
+
+const gallery = document.getElementById("gallery");
+
+EXHIBITS.forEach((exhibit, index) => {
+  const frame = document.createElement("button");
+  frame.className = "frame";
+  frame.type = "button";
+  frame.dataset.id = exhibit.id;
+  frame.setAttribute(
+    "aria-label",
+    `${exhibit.title}. Plays ${exhibit.type}. Activate to open.`
+  );
+
+  // Stagger animation so frames don't all bob in unison.
+  // Different durations + negative delays give a natural, "alive" feel.
+  const duration = 4 + (index % 4);                 // 4s..7s
+  const delay = -((index * 0.7) % duration);        // negative = mid-cycle start
+  frame.style.animationDuration = `${duration}s`;
+  frame.style.animationDelay = `${delay}s`;
+
+  frame.innerHTML = `
+    <span class="frame__type">${exhibit.type}</span>
+    <span class="frame__mat">
+      <img class="frame__image" src="${exhibit.image}" alt="" loading="lazy" />
+    </span>
+    <span class="frame__caption">${exhibit.title}</span>
+  `;
+
+  frame.addEventListener("click", () => openLightbox(exhibit));
+  gallery.appendChild(frame);
+});
+
+/* ---------------------------------------------------------------
+   Lightbox controller
+   One module-scope object holds DOM refs + the element that had
+   focus before opening, so we can restore it on close (a small
+   but important accessibility detail).
+---------------------------------------------------------------- */
+
+const lightbox = {
+  root: document.getElementById("lightbox"),
+  media: document.getElementById("lightbox-media"),
+  caption: document.getElementById("lightbox-caption"),
+  transcript: document.getElementById("lightbox-transcript"),
+  lastFocus: null
+};
+
+function openLightbox(exhibit) {
+  lightbox.lastFocus = document.activeElement;
+
+  lightbox.caption.textContent = exhibit.title;
+  lightbox.transcript.textContent = exhibit.transcript;
+
+  // Build the media element fresh each time so we never carry over
+  // a previous exhibit's playback state.
+  lightbox.media.innerHTML = "";
+  const player = document.createElement(exhibit.type); // "audio" or "video"
+  player.src = exhibit.src;
+  player.controls = true;
+  player.preload = "metadata";
+  if (exhibit.type === "video") player.playsInline = true;
+  lightbox.media.appendChild(player);
+
+  lightbox.root.hidden = false;
+  // Lock background scroll while the lightbox is open.
+  document.body.style.overflow = "hidden";
+
+  // Move focus into the dialog so keyboard users land in the right place.
+  lightbox.root.querySelector(".lightbox__close").focus();
+}
+
+function closeLightbox() {
+  // Stop playback and free the media element so audio doesn't keep playing.
+  const player = lightbox.media.querySelector("audio, video");
+  if (player) {
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+  }
+  lightbox.media.innerHTML = "";
+
+  lightbox.root.hidden = true;
+  document.body.style.overflow = "";
+
+  if (lightbox.lastFocus) lightbox.lastFocus.focus();
+}
+
+// Close handlers: clicking the backdrop, the X button, or pressing Escape.
+lightbox.root.addEventListener("click", (e) => {
+  if (e.target.dataset.close === "true") closeLightbox();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !lightbox.root.hidden) closeLightbox();
+});

@@ -1,0 +1,273 @@
+/* ---------------------------------------------------------------
+   Mobile-first base
+   We start with styles for the smallest screens and only add
+   media queries to *enhance* the layout for wider viewports.
+---------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #1a1410;            /* deep gallery-wall brown */
+  --bg-soft: #241c17;
+  --ink: #f4ecdf;           /* warm off-white text */
+  --muted: #b9a98f;
+  --gold: #c9a24a;          /* picture-frame gold */
+  --gold-deep: #7a5c1f;
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  --radius: 6px;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: radial-gradient(circle at top, #2a201a 0%, var(--bg) 70%);
+  color: var(--ink);
+  font-family: "Georgia", "Times New Roman", serif;
+  /* Prevent the floating animation from creating a horizontal scrollbar
+     on narrow phones, since the frames drift slightly off the baseline. */
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+.site-header {
+  text-align: center;
+  padding: 2rem 1rem 1rem;
+}
+
+.site-header h1 {
+  font-size: clamp(1.6rem, 6vw, 2.6rem);
+  margin: 0 0 0.25rem;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+  font-size: 0.95rem;
+}
+
+/* ---------------------------------------------------------------
+   Gallery layout
+   - On mobile: a single column of frames.
+   - On wider screens: 2 then 3 columns via CSS Grid.
+   `auto-fit` + `minmax` would also work, but a fixed
+   breakpoint approach lets us pin columns to the design.
+---------------------------------------------------------------- */
+
+.gallery {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem 1.5rem;
+  padding: 1.5rem 1rem 4rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+@media (min-width: 640px) {
+  .gallery { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 960px) {
+  .gallery { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---------------------------------------------------------------
+   The picture frame
+   Built from layered borders + box-shadows so it looks ornate
+   without needing any image assets. Each frame is a <button> for
+   free keyboard + screen-reader semantics (Enter / Space activate).
+---------------------------------------------------------------- */
+
+.frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 14px;                     /* the visible "wood" of the frame */
+  border: 0;
+  cursor: pointer;
+  background:
+    linear-gradient(145deg, #d9b35a 0%, #a07a25 50%, #d9b35a 100%);
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 0 0 2px var(--gold-deep),    /* outer bevel line */
+    inset 0 0 0 14px var(--gold),        /* gold inner band */
+    inset 0 0 0 16px #3a2a16,            /* dark mat line */
+    var(--shadow);
+  transition: transform 220ms ease, box-shadow 220ms ease;
+  /* Each frame gets its own animation; the duration & delay are set
+     inline by JS so frames drift out-of-sync, like real hanging art. */
+  animation-name: drift;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-timing-function: ease-in-out;
+  /* Respect users who've asked the OS to reduce motion. */
+}
+
+.frame:hover,
+.frame:focus-visible {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow:
+    inset 0 0 0 2px var(--gold-deep),
+    inset 0 0 0 14px #ffd97a,
+    inset 0 0 0 16px #3a2a16,
+    0 18px 40px rgba(0, 0, 0, 0.6);
+  outline: none;
+}
+
+/* Inner mat surrounding the artwork, like a real museum frame. */
+.frame__mat {
+  background: #f4ecdf;
+  padding: 10px;
+  border-radius: 2px;
+}
+
+.frame__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;     /* portrait, like most hung paintings */
+  object-fit: cover;
+  background: #2a221a;
+}
+
+/* Caption plate beneath each frame. */
+.frame__caption {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #2a1f12;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+/* Small badge that tells the user whether tapping plays audio or video. */
+.frame__type {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  background: rgba(0, 0, 0, 0.75);
+  color: var(--gold);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+/* ---------------------------------------------------------------
+   Drifting animation
+   A slow vertical sway. Translating only Y (not X) keeps the grid
+   columns aligned and avoids horizontal scroll on phones.
+---------------------------------------------------------------- */
+
+@keyframes drift {
+  from { transform: translateY(-10px); }
+  to   { transform: translateY(10px); }
+}
+
+/* Accessibility: kill the animation for users who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .frame { animation: none; }
+}
+
+/* ---------------------------------------------------------------
+   Lightbox
+   - Fixed full-screen overlay with a translucent backdrop.
+   - The panel scrolls internally on small screens so long
+     transcriptions remain readable on a phone.
+---------------------------------------------------------------- */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.lightbox[hidden] { display: none; }
+
+.lightbox__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+.lightbox__panel {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--bg-soft);
+  border: 1px solid var(--gold-deep);
+  border-radius: 10px;
+  padding: 1.25rem 1.25rem 1.5rem;
+  box-shadow: var(--shadow);
+  /* small entrance animation */
+  animation: pop-in 200ms ease-out;
+}
+
+@keyframes pop-in {
+  from { transform: scale(0.96); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+.lightbox__close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.lightbox__close:hover { color: var(--gold); }
+
+.lightbox__media {
+  margin-top: 0.5rem;
+}
+
+.lightbox__media video,
+.lightbox__media audio {
+  width: 100%;
+  display: block;
+  border-radius: 4px;
+  background: #000;
+}
+
+.lightbox__caption {
+  margin: 1rem 0 0.25rem;
+  font-size: 1.25rem;
+  color: var(--gold);
+}
+
+.lightbox__transcript {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--gold-deep);
+}
+.lightbox__transcript h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.lightbox__transcript p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-wrap;   /* preserve paragraph breaks in the transcript */
+}
