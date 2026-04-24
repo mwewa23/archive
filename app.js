@@ -11,11 +11,23 @@
      transcript  - shown under the caption in the lightbox
 ---------------------------------------------------------------- */
 
+/*
+  Each exhibit now also declares:
+    shape   - portrait | tall | landscape | wide | square | oval | arch | circle
+    finish  - gold | walnut | black | cream | thin | ornate
+    tilt    - degrees of rotation (small ±, hand-curated for "casually hung" feel)
+  These are intentionally varied to feel like a curated photo wall rather
+  than a uniform museum hang.
+*/
+
 const EXHIBITS = [
   {
     id: "letter-1942",
     title: "A Letter Home, 1942",
-    image: "https://picsum.photos/seed/letter1942/600/750",
+    image: "https://picsum.photos/seed/letter1942/600/800",
+    shape: "tall",
+    finish: "walnut",
+    tilt: -2,
     type: "audio",
     src: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Vivaldi_-_Magnificat_01_Magnificat_anima_mea.ogg",
     transcript:
@@ -26,7 +38,10 @@ const EXHIBITS = [
   {
     id: "harbor-film",
     title: "Harbor at Dawn (silent reel)",
-    image: "https://picsum.photos/seed/harbor/600/750",
+    image: "https://picsum.photos/seed/harbor/800/600",
+    shape: "landscape",
+    finish: "black",
+    tilt: 1.5,
     type: "video",
     src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
     transcript:
@@ -37,7 +52,10 @@ const EXHIBITS = [
   {
     id: "market-song",
     title: "Market Song, recorded 1978",
-    image: "https://picsum.photos/seed/market/600/750",
+    image: "https://picsum.photos/seed/market/600/600",
+    shape: "circle",
+    finish: "cream",
+    tilt: -1,
     type: "audio",
     src: "https://upload.wikimedia.org/wikipedia/commons/6/6c/Grieg_Lyric_Pieces_Kobold.ogg",
     transcript:
@@ -49,6 +67,9 @@ const EXHIBITS = [
     id: "interview-elder",
     title: "Interview with M. Okafor",
     image: "https://picsum.photos/seed/elder/600/750",
+    shape: "arch",
+    finish: "ornate",
+    tilt: 2,
     type: "video",
     src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
     transcript:
@@ -60,7 +81,10 @@ const EXHIBITS = [
   {
     id: "lullaby",
     title: "Lullaby in three voices",
-    image: "https://picsum.photos/seed/lullaby/600/750",
+    image: "https://picsum.photos/seed/lullaby/600/600",
+    shape: "square",
+    finish: "thin",
+    tilt: -2.5,
     type: "audio",
     src: "https://upload.wikimedia.org/wikipedia/commons/2/26/Bach_BWV_1006a_Prelude.ogg",
     transcript:
@@ -70,12 +94,54 @@ const EXHIBITS = [
   {
     id: "festival-1991",
     title: "Spring Festival, 1991",
-    image: "https://picsum.photos/seed/festival/600/750",
+    image: "https://picsum.photos/seed/festival/900/600",
+    shape: "wide",
+    finish: "gold",
+    tilt: 1,
     type: "video",
     src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
     transcript:
       "Home video of the 1991 Spring Festival parade. Donated by the family of the camera operator. " +
       "Visible at 0:42 is the float built by the secondary school's woodworking class."
+  },
+  {
+    id: "ledger",
+    title: "Shipping Ledger, p. 14",
+    image: "https://picsum.photos/seed/ledger/600/900",
+    shape: "tall",
+    finish: "cream",
+    tilt: 2.5,
+    type: "audio",
+    src: "https://upload.wikimedia.org/wikipedia/commons/2/26/Bach_BWV_1006a_Prelude.ogg",
+    transcript:
+      "Read aloud from the dock master's 1908 ledger. Cargo manifests, weights in stones, " +
+      "and the names of crews who frequented the eastern wharf."
+  },
+  {
+    id: "portrait-anon",
+    title: "Portrait of an Unknown Sitter",
+    image: "https://picsum.photos/seed/portrait/600/700",
+    shape: "oval",
+    finish: "ornate",
+    tilt: -1.5,
+    type: "audio",
+    src: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Vivaldi_-_Magnificat_01_Magnificat_anima_mea.ogg",
+    transcript:
+      "Curator's note, recorded 2019. The sitter has not been identified. The dress and " +
+      "the chain of office suggest a guild official, possibly mid-eighteenth century."
+  },
+  {
+    id: "tram",
+    title: "No. 7 Tram, last run",
+    image: "https://picsum.photos/seed/tram/800/600",
+    shape: "landscape",
+    finish: "walnut",
+    tilt: 0.5,
+    type: "video",
+    src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    transcript:
+      "Footage from the final run of the No. 7 tram before the line was decommissioned. " +
+      "Filmed by a passenger; you can hear the conductor announcing each stop one last time."
   }
 ];
 
@@ -89,7 +155,11 @@ const gallery = document.getElementById("gallery");
 
 EXHIBITS.forEach((exhibit, index) => {
   const frame = document.createElement("button");
-  frame.className = "frame";
+  // Compose the class list from shape + finish; both fall back to defaults
+  // if the exhibit didn't specify them.
+  const shape = exhibit.shape ? `frame--${exhibit.shape}` : "frame--portrait";
+  const finish = exhibit.finish ? `frame--${exhibit.finish}` : "frame--gold";
+  frame.className = `frame ${shape} ${finish}`;
   frame.type = "button";
   frame.dataset.id = exhibit.id;
   frame.setAttribute(
@@ -103,6 +173,8 @@ EXHIBITS.forEach((exhibit, index) => {
   const delay = -((index * 0.7) % duration);        // negative = mid-cycle start
   frame.style.animationDuration = `${duration}s`;
   frame.style.animationDelay = `${delay}s`;
+  // The keyframes read --tilt so the per-frame rotation survives the animation.
+  frame.style.setProperty("--tilt", `${exhibit.tilt ?? 0}deg`);
 
   frame.innerHTML = `
     <span class="frame__type">${exhibit.type}</span>

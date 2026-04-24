@@ -54,89 +54,105 @@ body {
 }
 
 /* ---------------------------------------------------------------
-   Gallery layout
-   - On mobile: a single column of frames.
-   - On wider screens: 2 then 3 columns via CSS Grid.
-   `auto-fit` + `minmax` would also work, but a fixed
-   breakpoint approach lets us pin columns to the design.
+   Gallery layout — "photo wall" / masonry
+   CSS multi-column does masonry for free: each frame is sized by
+   its own aspect ratio, and `break-inside: avoid` keeps frames from
+   splitting across columns. The result is a casual, curated wall
+   instead of a uniform grid.
 ---------------------------------------------------------------- */
 
 .gallery {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2.5rem 1.5rem;
+  column-count: 1;
+  column-gap: 1.25rem;
   padding: 1.5rem 1rem 4rem;
   max-width: 1100px;
   margin: 0 auto;
 }
 
-@media (min-width: 640px) {
-  .gallery { grid-template-columns: repeat(2, 1fr); }
-}
-@media (min-width: 960px) {
-  .gallery { grid-template-columns: repeat(3, 1fr); }
-}
+@media (min-width: 520px)  { .gallery { column-count: 2; } }
+@media (min-width: 860px)  { .gallery { column-count: 3; } }
+@media (min-width: 1200px) { .gallery { column-count: 4; } }
 
 /* ---------------------------------------------------------------
-   The picture frame
-   Built from layered borders + box-shadows so it looks ornate
-   without needing any image assets. Each frame is a <button> for
-   free keyboard + screen-reader semantics (Enter / Space activate).
+   The picture frame — base
+   Each frame is a <button> for free keyboard + screen-reader
+   semantics. The variants below override:
+     --pad      thickness of the visible "wood"
+     --ratio    artwork aspect ratio (drives the height)
+     --bg       frame surface (wood/metal/etc.)
+     --liner    inner mat colour
+     --bevel    inset shadow stack (the carved profile)
+   …so we can mix shapes + finishes without duplicating layout CSS.
+
+   `--tilt` (set inline by JS) lets each frame hang at a slightly
+   different angle, like nails on a wall that aren't perfectly placed.
 ---------------------------------------------------------------- */
 
 .frame {
+  --pad: 14px;
+  --ratio: 3 / 4;
+  --bg: linear-gradient(145deg, #d9b35a 0%, #a07a25 50%, #d9b35a 100%);
+  --liner: #f4ecdf;
+  --bevel:
+    inset 0 0 0 2px var(--gold-deep),
+    inset 0 0 0 12px var(--gold),
+    inset 0 0 0 14px #3a2a16;
+  --tilt: 0deg;
+
   position: relative;
   display: block;
   width: 100%;
-  padding: 14px;                     /* the visible "wood" of the frame */
+  padding: var(--pad);
   border: 0;
+  margin: 0 0 1.25rem;            /* vertical gap between frames in a column */
   cursor: pointer;
-  background:
-    linear-gradient(145deg, #d9b35a 0%, #a07a25 50%, #d9b35a 100%);
+  background: var(--bg);
   border-radius: var(--radius);
-  box-shadow:
-    inset 0 0 0 2px var(--gold-deep),    /* outer bevel line */
-    inset 0 0 0 14px var(--gold),        /* gold inner band */
-    inset 0 0 0 16px #3a2a16,            /* dark mat line */
-    var(--shadow);
-  transition: transform 220ms ease, box-shadow 220ms ease;
-  /* Each frame gets its own animation; the duration & delay are set
-     inline by JS so frames drift out-of-sync, like real hanging art. */
+  box-shadow: var(--bevel), var(--shadow);
+  transition: transform 220ms ease, box-shadow 220ms ease, filter 220ms ease;
+  /* Animation values are set inline by JS so each frame drifts on
+     its own clock — durations and offsets vary per frame. */
   animation-name: drift;
   animation-iteration-count: infinite;
   animation-direction: alternate;
   animation-timing-function: ease-in-out;
-  /* Respect users who've asked the OS to reduce motion. */
+  /* Resting transform = the tilt; the keyframes layer translateY on top. */
+  transform: rotate(var(--tilt));
+  /* Critical for masonry columns: stop the browser splitting a frame
+     across two columns mid-way down the page. */
+  break-inside: avoid;
 }
 
 .frame:hover,
 .frame:focus-visible {
-  transform: translateY(-4px) scale(1.02);
-  box-shadow:
-    inset 0 0 0 2px var(--gold-deep),
-    inset 0 0 0 14px #ffd97a,
-    inset 0 0 0 16px #3a2a16,
-    0 18px 40px rgba(0, 0, 0, 0.6);
+  /* On hover we straighten + lift the frame slightly. */
+  transform: rotate(0deg) translateY(-4px) scale(1.02);
+  filter: brightness(1.08);
   outline: none;
+  /* Pause the drift on hover so the lift feels deliberate. */
+  animation-play-state: paused;
 }
 
-/* Inner mat surrounding the artwork, like a real museum frame. */
+/* Inner mat surrounding the artwork. */
 .frame__mat {
-  background: #f4ecdf;
+  display: block;
+  background: var(--liner);
   padding: 10px;
   border-radius: 2px;
+  overflow: hidden;          /* needed for shape variants that clip the image */
 }
 
 .frame__image {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;     /* portrait, like most hung paintings */
+  aspect-ratio: var(--ratio);
   object-fit: cover;
   background: #2a221a;
 }
 
 /* Caption plate beneath each frame. */
 .frame__caption {
+  display: block;
   margin-top: 10px;
   text-align: center;
   font-size: 0.9rem;
@@ -148,31 +164,129 @@ body {
 /* Small badge that tells the user whether tapping plays audio or video. */
 .frame__type {
   position: absolute;
-  top: 22px;
-  right: 22px;
+  top: 18px;
+  right: 18px;
   background: rgba(0, 0, 0, 0.75);
-  color: var(--gold);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
+  color: #f5d98a;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 4px 8px;
+  padding: 3px 7px;
   border-radius: 999px;
+  z-index: 1;
+}
+
+/* ---------------------------------------------------------------
+   Shape variants — different aspect ratios + clipping
+---------------------------------------------------------------- */
+
+.frame--portrait  { --ratio: 3 / 4; }
+.frame--tall      { --ratio: 2 / 3; }
+.frame--landscape { --ratio: 4 / 3; }
+.frame--wide      { --ratio: 16 / 10; }
+.frame--square    { --ratio: 1 / 1; }
+
+/* Oval: clip the image to an ellipse, but keep the rectangular frame. */
+.frame--oval .frame__image {
+  border-radius: 50%;
+  aspect-ratio: 4 / 5;
+}
+.frame--oval .frame__mat { padding: 14px; }
+
+/* Arch: top corners rounded into a half-dome — like an old portrait. */
+.frame--arch .frame__image {
+  border-top-left-radius: 50% 25%;
+  border-top-right-radius: 50% 25%;
+}
+
+/* Circle: square frame, circular artwork (locket-like). */
+.frame--circle .frame__image {
+  border-radius: 50%;
+  aspect-ratio: 1 / 1;
+}
+.frame--circle .frame__mat { padding: 14px; }
+
+/* ---------------------------------------------------------------
+   Finish variants — different "frame materials"
+---------------------------------------------------------------- */
+
+/* Gold (default); declared again so it can be picked explicitly. */
+.frame--gold {
+  --bg: linear-gradient(145deg, #d9b35a 0%, #a07a25 50%, #d9b35a 100%);
+  --bevel:
+    inset 0 0 0 2px var(--gold-deep),
+    inset 0 0 0 12px var(--gold),
+    inset 0 0 0 14px #3a2a16;
+}
+
+/* Dark walnut wood. */
+.frame--walnut {
+  --bg: linear-gradient(145deg, #5a3a22 0%, #2e1b0e 50%, #5a3a22 100%);
+  --bevel:
+    inset 0 0 0 2px #1a0e06,
+    inset 0 0 0 10px #4a2c18,
+    inset 0 0 0 12px #1a0e06;
+}
+.frame--walnut .frame__caption { color: #f4ecdf; }
+
+/* Matte black, modern. */
+.frame--black {
+  --pad: 8px;
+  --bg: #111;
+  --bevel:
+    inset 0 0 0 1px #000,
+    inset 0 0 0 6px #1c1c1c,
+    inset 0 0 0 7px #000;
+}
+.frame--black .frame__caption { color: #f4ecdf; }
+
+/* Cream / painted wood, thin gilt liner. */
+.frame--cream {
+  --bg: linear-gradient(145deg, #f3ead7 0%, #d9c9a3 50%, #f3ead7 100%);
+  --bevel:
+    inset 0 0 0 2px #b9a77a,
+    inset 0 0 0 10px #f3ead7,
+    inset 0 0 0 12px var(--gold);
+  --liner: #fff;
+}
+
+/* Thin minimal frame — almost no profile. */
+.frame--thin {
+  --pad: 4px;
+  --bg: #2a2118;
+  --bevel: inset 0 0 0 1px #000;
+}
+.frame--thin .frame__caption { color: var(--ink); }
+
+/* Ornate gilt: a fatter profile with extra bevel rings. */
+.frame--ornate {
+  --pad: 22px;
+  --bg:
+    repeating-linear-gradient(45deg,
+      #d9b35a 0 6px, #b88a2e 6px 12px),
+    linear-gradient(145deg, #d9b35a, #a07a25);
+  --bevel:
+    inset 0 0 0 2px var(--gold-deep),
+    inset 0 0 0 6px #ffd97a,
+    inset 0 0 0 8px var(--gold-deep),
+    inset 0 0 0 18px var(--gold),
+    inset 0 0 0 20px #3a2a16;
 }
 
 /* ---------------------------------------------------------------
    Drifting animation
-   A slow vertical sway. Translating only Y (not X) keeps the grid
-   columns aligned and avoids horizontal scroll on phones.
+   We compose with the per-frame --tilt so rotation is preserved
+   across the keyframes; otherwise the animation would zero it out.
 ---------------------------------------------------------------- */
 
 @keyframes drift {
-  from { transform: translateY(-10px); }
-  to   { transform: translateY(10px); }
+  from { transform: rotate(var(--tilt)) translateY(-10px); }
+  to   { transform: rotate(var(--tilt)) translateY(10px); }
 }
 
 /* Accessibility: kill the animation for users who prefer reduced motion. */
 @media (prefers-reduced-motion: reduce) {
-  .frame { animation: none; }
+  .frame { animation: none; transform: rotate(var(--tilt)); }
 }
 
 /* ---------------------------------------------------------------
